@@ -1,10 +1,18 @@
-# A tag (for example v0.1.0 or teste5) builds BuildHub.exe on Windows and publishes it, with
-# its SHA-256, as a pre-release of that tag.
+# Builds BuildHub.exe on Windows and publishes it, with its SHA-256, as a pre-release: by hand
+# (Actions > release > Run workflow, with the version's name) or when a tag is pushed.
 name: release
 
 on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Nome da versão (por exemplo teste4 ou v0.1.0)"
+        required: true
   push:
     tags: ["*"]
+
+env:
+  VERSAO: ${{ inputs.versao || github.ref_name }}
 
 permissions:
   contents: write
@@ -22,9 +30,9 @@ jobs:
           New-Item -ItemType Directory pkg | Out-Null
           Copy-Item target\release\BuildHub.exe pkg\
           Copy-Item README.md pkg\LEIA-ME.md
-          Compress-Archive -Path pkg\* -DestinationPath "BuildHub-${{ github.ref_name }}.zip"
+          Compress-Archive -Path pkg\* -DestinationPath "BuildHub-${{ env.VERSAO }}.zip"
           $exe = (Get-FileHash pkg\BuildHub.exe -Algorithm SHA256).Hash
-          $zip = (Get-FileHash "BuildHub-${{ github.ref_name }}.zip" -Algorithm SHA256).Hash
+          $zip = (Get-FileHash "BuildHub-${{ env.VERSAO }}.zip" -Algorithm SHA256).Hash
           "SHA-256 do BuildHub.exe: $exe`nSHA-256 do zip: $zip" | Out-File sha.txt -Encoding utf8
       - name: Publish
         env:
@@ -40,4 +48,4 @@ jobs:
 
           $(Get-Content sha.txt -Raw)
           "@
-          gh release create "${{ github.ref_name }}" "BuildHub-${{ github.ref_name }}.zip" --prerelease --title "Build Hub ${{ github.ref_name }}" --notes $notes
+          gh release create "${{ env.VERSAO }}" "BuildHub-${{ env.VERSAO }}.zip" --target "${{ github.sha }}" --prerelease --title "Build Hub ${{ env.VERSAO }}" --notes $notes
