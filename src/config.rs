@@ -6,6 +6,7 @@
 //! ```ini
 //! [hub]
 //! aviso=aceito
+//! idioma=pt
 //! [ports]
 //! vodka=C:\Users\x\Desktop\vodka-win64
 //! [custom]
@@ -23,6 +24,8 @@ pub struct Config {
     pub custom: BTreeMap<String, PathBuf>,
     /// Whether the person accepted the notice that the builds are other people's.
     pub accepted: bool,
+    /// The language chosen: `Some(true)` English, `Some(false)` Portuguese, `None` as Windows.
+    pub english: Option<bool>,
 }
 
 /// The hub's folder: `BuildHub.exe`'s.
@@ -46,6 +49,14 @@ pub fn parse(text: &str) -> Config {
                 c.accepted = v.trim().eq_ignore_ascii_case("aceito");
                 continue;
             }
+            if section == "hub" && k.trim().eq_ignore_ascii_case("idioma") {
+                c.english = match v.trim().to_ascii_lowercase().as_str() {
+                    "en" => Some(true),
+                    "pt" => Some(false),
+                    _ => None,
+                };
+                continue;
+            }
             let (k, v) = (k.trim().to_owned(), PathBuf::from(v.trim()));
             if k.is_empty() || v.as_os_str().is_empty() {
                 continue;
@@ -65,7 +76,11 @@ pub fn parse(text: &str) -> Config {
 }
 
 pub fn write(c: &Config) -> String {
-    let mut out = format!("[hub]\r\naviso={}\r\n[ports]\r\n", if c.accepted { "aceito" } else { "pendente" });
+    let mut out = format!("[hub]\r\naviso={}\r\n", if c.accepted { "aceito" } else { "pendente" });
+    if let Some(en) = c.english {
+        out.push_str(if en { "idioma=en\r\n" } else { "idioma=pt\r\n" });
+    }
+    out.push_str("[ports]\r\n");
     for (k, v) in &c.ports {
         out.push_str(&format!("{k}={}\r\n", v.display()));
     }
@@ -95,6 +110,10 @@ mod tests {
         c.custom.insert("Porto beta".into(), PathBuf::from("D:\\Porto"));
         assert_eq!(parse(&write(&c)), c);
         c.accepted = true;
+        assert_eq!(parse(&write(&c)), c);
+        c.english = Some(true);
+        assert_eq!(parse(&write(&c)), c);
+        c.english = Some(false);
         assert_eq!(parse(&write(&c)), c);
     }
 }

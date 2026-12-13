@@ -66,7 +66,7 @@ pub fn close(label: &str, force: bool) -> std::io::Result<()> {
 
 #[cfg(not(windows))]
 pub fn close(_label: &str, _force: bool) -> std::io::Result<()> {
-    Err(std::io::Error::other("só no Windows"))
+    Err(std::io::Error::other(tr!("só no Windows", "Windows only")))
 }
 
 /// Which of [`HEAVY`] are running now.

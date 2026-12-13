@@ -129,6 +129,29 @@ pub fn stamp() -> String {
     format!("{y:04}-{m:02}-{d:02}_{:02}-{:02}-{:02}", rest / 3600, rest % 3600 / 60, rest % 60)
 }
 
+static EN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the hub speaks English (else Portuguese).
+pub fn en() -> bool {
+    EN.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_en(on: bool) {
+    EN.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether Windows itself is in a language other than Portuguese: the hub's first language.
+#[cfg(windows)]
+pub fn system_is_english() -> bool {
+    // LANG_PORTUGUESE is 0x16 in the low 10 bits of the language id.
+    unsafe { windows_sys::Win32::Globalization::GetUserDefaultUILanguage() & 0x3ff != 0x16 }
+}
+
+#[cfg(not(windows))]
+pub fn system_is_english() -> bool {
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -92,8 +92,8 @@ pub fn release_in(text: &str, port: &Port) -> Option<Release> {
 /// The newest release of `port`.
 pub fn latest(port: &Port) -> Result<Release> {
     let url = format!("https://api.github.com/repos/{}/releases?per_page=30", port.repo);
-    let text = clancy_net::text(&url).with_context(|| format!("perguntando ao GitHub pelas versões de {}", port.name))?;
-    release_in(&text, port).with_context(|| format!("nenhuma versão de {} com o pacote do Windows e um SHA-256 publicado", port.name))
+    let text = clancy_net::text(&url).with_context(|| trf!("perguntando ao GitHub pelas versões de {}", "asking GitHub for the versions of {}", port.name))?;
+    release_in(&text, port).with_context(|| trf!("nenhuma versão de {} com o pacote do Windows e um SHA-256 publicado", "no version of {} with the Windows package and a published SHA-256", port.name))
 }
 
 /// The SHA-256 a `SHA256SUMS.txt` lists for `name` (`<hex>  <name>` or `<hex> *<name>`).
@@ -110,8 +110,8 @@ impl Release {
     pub fn expected_sha(&self) -> Result<String> {
         match &self.sha {
             Sha::Known(h) => Ok(h.clone()),
-            Sha::Sums(url) => sum_for(&clancy_net::text(url)?, &self.asset).with_context(|| format!("SHA256SUMS.txt não lista {}", self.asset)),
-            Sha::Single(url) => clancy_net::text(url)?.split_whitespace().next().and_then(hex).with_context(|| format!("{}.sha256 sem um SHA-256", self.asset)),
+            Sha::Sums(url) => sum_for(&clancy_net::text(url)?, &self.asset).with_context(|| trf!("SHA256SUMS.txt não lista {}", "SHA256SUMS.txt does not list {}", self.asset)),
+            Sha::Single(url) => clancy_net::text(url)?.split_whitespace().next().and_then(hex).with_context(|| trf!("{}.sha256 sem um SHA-256", "{}.sha256 without a SHA-256", self.asset)),
         }
     }
 }
@@ -128,33 +128,33 @@ pub fn install(release: &Release, dir: &Path, progress: &Progress) -> Result<Pat
             *p = s;
         }
     };
-    ensure!(empty(dir), "a pasta {} não está vazia: escolha uma pasta nova", dir.display());
-    std::fs::create_dir_all(dir).with_context(|| format!("criando {}", dir.display()))?;
-    say(format!("{}: conferindo o SHA-256 publicado", release.asset));
+    ensure!(empty(dir), "{}", trf!("a pasta {} não está vazia: escolha uma pasta nova", "the folder {} is not empty: choose a new folder", dir.display()));
+    std::fs::create_dir_all(dir).with_context(|| trf!("criando {}", "creating {}", dir.display()))?;
+    say(trf!("{}: conferindo o SHA-256 publicado", "{}: checking the published SHA-256", release.asset));
     let expected = release.expected_sha()?;
     let zip = dir.join(format!(".buildhub-{}", release.asset));
     let result = (|| -> Result<()> {
         clancy_net::download(&release.url, &zip, |done, total| {
             let total = total.unwrap_or(release.size).max(1);
-            say(format!("Baixando {}: {} de {} MB", release.asset, done >> 20, total >> 20));
+            say(trf!("Baixando {}: {} de {} MB", "Downloading {}: {} of {} MB", release.asset, done >> 20, total >> 20));
         })?;
         let size = std::fs::metadata(&zip)?.len();
         if release.size > 0 && size != release.size {
-            bail!("{}: tamanho {size}, o GitHub diz {}", release.asset, release.size);
+            bail!("{}", trf!("{}: tamanho {size}, o GitHub diz {}", "{}: size {size}, GitHub says {}", release.asset, release.size));
         }
-        say(format!("{}: conferindo o arquivo baixado", release.asset));
+        say(trf!("{}: conferindo o arquivo baixado", "{}: checking the downloaded file", release.asset));
         let got = clancy_net::sha256_file(&zip)?;
         if !got.eq_ignore_ascii_case(&expected) {
-            bail!("{}: SHA-256 diferente do publicado ({got} em vez de {expected}); nada foi instalado", release.asset);
+            bail!("{}", trf!("{}: SHA-256 diferente do publicado ({got} em vez de {expected}); nada foi instalado", "{}: SHA-256 differs from the published one ({got} instead of {expected}); nothing was installed", release.asset));
         }
-        say(format!("{}: extraindo", release.asset));
+        say(trf!("{}: extraindo", "{}: unpacking", release.asset));
         clancy_net::unzip(&zip, dir, &[])?;
         Ok(())
     })();
     let _ = std::fs::remove_file(&zip);
     result?;
     std::fs::write(dir.join(MARK), format!("{}\r\n{}\r\n{}\r\n", release.tag, release.asset, expected))?;
-    say(format!("{} instalado em {}", release.tag, dir.display()));
+    say(trf!("{} instalado em {}", "{} installed in {}", release.tag, dir.display()));
     Ok(dir.to_owned())
 }
 

@@ -95,14 +95,14 @@ pub struct Checked {
 /// later. An error says what is wrong; the file is not touched.
 pub fn check_dlssnr(path: &Path) -> Result<Checked> {
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
-    ensure!(name.eq_ignore_ascii_case("nvngx_dlssnr.dll"), "o arquivo se chama {name}, e não nvngx_dlssnr.dll");
-    let signer = clancy_net::signer(path).map_err(|_| anyhow::anyhow!("a assinatura digital é inválida ou está faltando: o arquivo foi alterado ou não é da NVIDIA. Não use este arquivo"))?;
+    ensure!(name.eq_ignore_ascii_case("nvngx_dlssnr.dll"), "{}", trf!("o arquivo se chama {name}, e não nvngx_dlssnr.dll", "the file is named {name}, not nvngx_dlssnr.dll"));
+    let signer = clancy_net::signer(path).map_err(|_| anyhow::anyhow!("{}", trf!("a assinatura digital é inválida ou está faltando: o arquivo foi alterado ou não é da NVIDIA. Não use este arquivo", "the digital signature is invalid or missing: the file was altered or is not NVIDIA's. Do not use this file")))?;
     if !signer.contains("O=NVIDIA Corporation") {
-        bail!("o arquivo está assinado por outra empresa ({signer}), e não pela NVIDIA. Não use este arquivo");
+        bail!("{}", trf!("o arquivo está assinado por outra empresa ({signer}), e não pela NVIDIA. Não use este arquivo", "the file is signed by another company ({signer}), not by NVIDIA. Do not use this file"));
     }
-    let bytes = std::fs::read(path).with_context(|| format!("lendo {}", path.display()))?;
+    let bytes = std::fs::read(path).with_context(|| trf!("lendo {}", "reading {}", path.display()))?;
     let version = file_version(&bytes).unwrap_or_else(|| "?".to_owned());
-    ensure!(version == "?" || new_enough(&version), "versão {version}: a renderização neural precisa da 310.8.0.0 ou mais nova");
+    ensure!(version == "?" || new_enough(&version), "{}", trf!("versão {version}: a renderização neural precisa da 310.8.0.0 ou mais nova", "version {version}: neural rendering needs 310.8.0.0 or newer"));
     let sha = clancy_net::sha256_file(path)?;
     Ok(Checked { signer, version, sha })
 }
@@ -111,8 +111,8 @@ pub fn check_dlssnr(path: &Path) -> Result<Checked> {
 /// `digest`), or an error when the release lists no SHA-256 for it.
 pub fn neuralhub_installer() -> Result<(String, String, u64, String)> {
     let url = format!("https://api.github.com/repos/{NEURALHUB_REPO}/releases?per_page=10");
-    let text = clancy_net::text(&url).context("perguntando ao GitHub pelas versões do NeuralHub")?;
-    let json = parse_json(&text).context("resposta do GitHub ilegível")?;
+    let text = clancy_net::text(&url).context(tr!("perguntando ao GitHub pelas versões do NeuralHub", "asking GitHub for NeuralHub's versions"))?;
+    let json = parse_json(&text).context(tr!("resposta do GitHub ilegível", "unreadable answer from GitHub"))?;
     let stable = |r: &&Json| !r.get("draft").is_some_and(Json::truth) && !r.get("prerelease").is_some_and(Json::truth);
     for rel in json.arr().iter().filter(stable) {
         for a in rel.get("assets").map_or(&[][..], Json::arr) {
@@ -122,7 +122,7 @@ pub fn neuralhub_installer() -> Result<(String, String, u64, String)> {
                 continue;
             }
             let sha = a.get("digest").and_then(Json::str).and_then(|d| d.strip_prefix("sha256:")).filter(|h| h.len() == 64).map(str::to_ascii_uppercase);
-            let Some(sha) = sha else { bail!("o GitHub não lista um SHA-256 para {name}: baixe pela página oficial") };
+            let Some(sha) = sha else { bail!("{}", trf!("o GitHub não lista um SHA-256 para {name}: baixe pela página oficial", "GitHub lists no SHA-256 for {name}: download it from the official page")) };
             let size = match a.get("size") {
                 Some(Json::Num(n)) => *n as u64,
                 _ => 0,
@@ -131,7 +131,7 @@ pub fn neuralhub_installer() -> Result<(String, String, u64, String)> {
             return Ok((name.to_owned(), url, size, sha));
         }
     }
-    bail!("nenhuma versão do NeuralHub com o instalador NeuralHub_v…_setup.exe")
+    bail!("{}", trf!("nenhuma versão do NeuralHub com o instalador NeuralHub_v…_setup.exe", "no NeuralHub version with the NeuralHub_v…_setup.exe installer"))
 }
 
 /// Downloads NeuralHub's installer into `dir` and checks it; its path.
@@ -144,13 +144,13 @@ pub fn fetch_neuralhub(dir: &Path, progress: &Progress) -> Result<PathBuf> {
     let (name, url, size, sha) = neuralhub_installer()?;
     std::fs::create_dir_all(dir)?;
     let out = dir.join(&name);
-    clancy_net::download(&url, &out, |done, total| say(format!("Baixando {name}: {} de {} MB", done >> 20, total.unwrap_or(size).max(1) >> 20)))?;
+    clancy_net::download(&url, &out, |done, total| say(trf!("Baixando {name}: {} de {} MB", "Downloading {name}: {} of {} MB", done >> 20, total.unwrap_or(size).max(1) >> 20)))?;
     let got = clancy_net::sha256_file(&out)?;
     if !got.eq_ignore_ascii_case(&sha) {
         let _ = std::fs::remove_file(&out);
-        bail!("{name}: SHA-256 diferente do publicado; o arquivo foi apagado");
+        bail!("{}", trf!("{name}: SHA-256 diferente do publicado; o arquivo foi apagado", "{name}: SHA-256 differs from the published one; the file was deleted"));
     }
-    say(format!("{name} baixado e conferido (SHA-256)"));
+    say(trf!("{name} baixado e conferido (SHA-256)", "{name} downloaded and checked (SHA-256)"));
     Ok(out)
 }
 

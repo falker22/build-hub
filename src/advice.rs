@@ -31,24 +31,24 @@ pub enum Card {
 }
 
 /// The cards the filter offers, in its list.
-pub const CHOICES: [(Card, &str); 12] = [
-    (Card::Rdna4, "AMD RX 9000 (RX 9060, 9070…)"),
-    (Card::Rdna3, "AMD RX 7000 (RX 7600, 7800, 7900…)"),
-    (Card::Rdna2, "AMD RX 6000 (RX 6600, 6700, 6800…)"),
-    (Card::Rdna1, "AMD RX 5000 (RX 5500, 5600, 5700)"),
-    (Card::AmdOld, "AMD RX 580 / 570 / Vega e mais antigas"),
-    (Card::AmdIntegrated, "AMD vídeo integrado (Ryzen)"),
-    (Card::NvidiaRtx, "NVIDIA RTX (20, 30, 40, 50)"),
-    (Card::NvidiaGtx16, "NVIDIA GTX 16 (1650, 1660)"),
-    (Card::NvidiaGtx10, "NVIDIA GTX 10 (1050, 1060, 1070, 1080)"),
-    (Card::NvidiaOld, "NVIDIA mais antiga que a GTX 10"),
-    (Card::IntelArc, "Intel Arc"),
-    (Card::IntelIntegrated, "Intel vídeo integrado"),
+pub const CHOICES: [(Card, &str, &str); 12] = [
+    (Card::Rdna4, "AMD RX 9000 (RX 9060, 9070…)", "AMD RX 9000 (RX 9060, 9070…)"),
+    (Card::Rdna3, "AMD RX 7000 (RX 7600, 7800, 7900…)", "AMD RX 7000 (RX 7600, 7800, 7900…)"),
+    (Card::Rdna2, "AMD RX 6000 (RX 6600, 6700, 6800…)", "AMD RX 6000 (RX 6600, 6700, 6800…)"),
+    (Card::Rdna1, "AMD RX 5000 (RX 5500, 5600, 5700)", "AMD RX 5000 (RX 5500, 5600, 5700)"),
+    (Card::AmdOld, "AMD RX 580 / 570 / Vega e mais antigas", "AMD RX 580 / 570 / Vega and older"),
+    (Card::AmdIntegrated, "AMD vídeo integrado (Ryzen)", "AMD integrated graphics (Ryzen)"),
+    (Card::NvidiaRtx, "NVIDIA RTX (20, 30, 40, 50)", "NVIDIA RTX (20, 30, 40, 50)"),
+    (Card::NvidiaGtx16, "NVIDIA GTX 16 (1650, 1660)", "NVIDIA GTX 16 (1650, 1660)"),
+    (Card::NvidiaGtx10, "NVIDIA GTX 10 (1050, 1060, 1070, 1080)", "NVIDIA GTX 10 (1050, 1060, 1070, 1080)"),
+    (Card::NvidiaOld, "NVIDIA mais antiga que a GTX 10", "NVIDIA older than the GTX 10"),
+    (Card::IntelArc, "Intel Arc", "Intel Arc"),
+    (Card::IntelIntegrated, "Intel vídeo integrado", "Intel integrated graphics"),
 ];
 
 impl Card {
     pub fn label(self) -> &'static str {
-        CHOICES.iter().find(|(c, _)| *c == self).map_or("placa não identificada", |(_, l)| l)
+        CHOICES.iter().find(|(c, _, _)| *c == self).map_or(tr!("placa não identificada", "unknown card"), |(_, pt, en)| if crate::util::en() { en } else { pt })
     }
 
     /// The make whose builds the first page lists for this card.
@@ -106,76 +106,76 @@ pub fn for_card(card: Card, vram_gb: f64, ram_gb: f64) -> (Picks, Vec<String>) {
     let mut ports: Picks = match card {
         Card::Rdna4 | Card::Rdna3 => {
             let mut v = vec![
-                ("VODKA", "melhor resultado medido numa RX 9070 XT: 30 fps firmes, 60 com geração de quadros, com renderização neural"),
-                ("Whiskey", "baseado na VODKA 0.7.0; rendeu igual numa AMD"),
-                ("vodka-rdna", "VODKA adaptada para Radeon"),
-                ("Darp", "LarpCity AMD focado em FSR 4"),
-                ("ROCKSTCHE", "em português, para RX 6000 a 9000"),
-                ("Sherex AMD", "feito para AMD; rendeu um pouco menos"),
-                ("San AMD-Enhanced", "feito para AMD primeiro, com FSR 4 nativo"),
-                ("LarpCity (AMD)", "o projeto principal, canal AMD"),
-                ("Clancy", "o único com Ray Reconstruction numa AMD (pesado)"),
+                ("VODKA", tr!("melhor resultado medido numa RX 9070 XT: 30 fps firmes, 60 com geração de quadros, com renderização neural", "best result measured on an RX 9070 XT: a steady 30 fps, 60 with frame generation, with neural rendering")),
+                ("Whiskey", tr!("baseado na VODKA 0.7.0; rendeu igual numa AMD", "based on VODKA 0.7.0; ran the same on an AMD card")),
+                ("vodka-rdna", tr!("VODKA adaptada para Radeon", "VODKA adapted for Radeon")),
+                ("Darp", tr!("LarpCity AMD focado em FSR 4", "LarpCity AMD focused on FSR 4")),
+                ("ROCKSTCHE", tr!("em português, para RX 6000 a 9000", "in Portuguese, for RX 6000 to 9000")),
+                ("Sherex AMD", tr!("feito para AMD; rendeu um pouco menos", "made for AMD; ran a little slower")),
+                ("San AMD-Enhanced", tr!("feito para AMD primeiro, com FSR 4 nativo", "made for AMD first, with native FSR 4")),
+                ("LarpCity (AMD)", tr!("o projeto principal, canal AMD", "the main project, AMD channel")),
+                ("Clancy", tr!("o único com Ray Reconstruction numa AMD (pesado)", "the only one with Ray Reconstruction on an AMD card (heavy)")),
             ];
             if card == Card::Rdna3 {
-                v.insert(2, ("ReVictory-RDNA", "ajustado para a RX 7000"));
+                v.insert(2, ("ReVictory-RDNA", tr!("ajustado para a RX 7000", "tuned for the RX 7000")));
             }
             v
         }
         Card::Rdna2 => vec![
-            ("VODKA", "suporte a RX 6000 desde a 0.7.0"),
-            ("Sherex AMD", "feito e testado numa RX 6600"),
-            ("San AMD-Enhanced", "feito para AMD primeiro, com modos para placas de 8 GB"),
-            ("vodka-rdna", "VODKA adaptada para Radeon"),
-            ("ROCKSTCHE", "em português, para RX 6000 a 9000"),
-            ("LarpCity (AMD)", "o projeto principal, canal AMD"),
-            ("AURA AMD", "para PCs fracos: segura 20 fps estáveis (experimental)"),
+            ("VODKA", tr!("suporte a RX 6000 desde a 0.7.0", "RX 6000 support since 0.7.0")),
+            ("Sherex AMD", tr!("feito e testado numa RX 6600", "made and tested on an RX 6600")),
+            ("San AMD-Enhanced", tr!("feito para AMD primeiro, com modos para placas de 8 GB", "made for AMD first, with modes for 8 GB cards")),
+            ("vodka-rdna", tr!("VODKA adaptada para Radeon", "VODKA adapted for Radeon")),
+            ("ROCKSTCHE", tr!("em português, para RX 6000 a 9000", "in Portuguese, for RX 6000 to 9000")),
+            ("LarpCity (AMD)", tr!("o projeto principal, canal AMD", "the main project, AMD channel")),
+            ("AURA AMD", tr!("para PCs fracos: segura 20 fps estáveis (experimental)", "for weak PCs: holds a steady 20 fps (experimental)")),
         ],
         Card::Rdna1 => vec![
-            ("LumeGX-RDNA1", "feito para a RX 5700 XT"),
-            ("larp-nomesh-patch", "para placas sem mesh shaders, como a RX 5000"),
+            ("LumeGX-RDNA1", tr!("feito para a RX 5700 XT", "made for the RX 5700 XT")),
+            ("larp-nomesh-patch", tr!("para placas sem mesh shaders, como a RX 5000", "for cards without mesh shaders, like the RX 5000")),
         ],
         Card::AmdOld => {
-            notes.push("RX 580, RX 570 e Vega: nenhuma build desta lista roda nelas (as que tentam ainda não publicaram versão).".to_owned());
+            notes.push(tr!("RX 580, RX 570 e Vega: nenhuma build desta lista roda nelas (as que tentam ainda não publicaram versão).", "RX 580, RX 570 and Vega: no build on this list runs on them (the ones that try have not released a version yet).").to_owned());
             vec![]
         }
         Card::AmdIntegrated => {
-            notes.push("Vídeo integrado AMD: espere pouco FPS. Se for tentar, use o perfil Series S.".to_owned());
-            vec![("AURA AMD", "o mais leve, se o vídeo integrado for RDNA 2 ou mais novo (Ryzen 6000 em diante)"), ("MiniXS", "a que menos usa memória")]
+            notes.push(tr!("Vídeo integrado AMD: espere pouco FPS. Se for tentar, use o perfil Series S.", "AMD integrated graphics: expect low FPS. If you try, use the Series S profile.").to_owned());
+            vec![("AURA AMD", tr!("o mais leve, se o vídeo integrado for RDNA 2 ou mais novo (Ryzen 6000 em diante)", "the lightest, if the integrated graphics is RDNA 2 or newer (Ryzen 6000 onwards)")), ("MiniXS", tr!("a que menos usa memória", "the one that uses the least memory"))]
         }
         Card::NvidiaRtx => {
             let mut v = vec![
-                ("Whiskey", "otimizado para NVIDIA RTX"),
-                ("VODKA", "o projeto de base, com DLSS"),
-                ("Tequila", "fork da VODKA para RTX, com foco na imagem"),
-                ("sixmoon", "feito só para RTX"),
-                ("LarpCity (NVIDIA)", "o projeto principal, canal estável"),
-                ("Clancy", "DLSS, Ray Reconstruction e geração de quadros"),
-                ("LarpCeption", "fork do larp com ganhos de desempenho"),
-                ("funk-larp", "fork pessoal do larp"),
+                ("Whiskey", tr!("otimizado para NVIDIA RTX", "optimized for NVIDIA RTX")),
+                ("VODKA", tr!("o projeto de base, com DLSS", "the base project, with DLSS")),
+                ("Tequila", tr!("fork da VODKA para RTX, com foco na imagem", "VODKA fork for RTX, focused on image quality")),
+                ("sixmoon", tr!("feito só para RTX", "made for RTX only")),
+                ("LarpCity (NVIDIA)", tr!("o projeto principal, canal estável", "the main project, stable channel")),
+                ("Clancy", tr!("DLSS, Ray Reconstruction e geração de quadros", "DLSS, Ray Reconstruction and frame generation")),
+                ("LarpCeption", tr!("fork do larp com ganhos de desempenho", "larp fork with performance gains")),
+                ("funk-larp", tr!("fork pessoal do larp", "personal larp fork")),
             ];
             if !small {
-                v.insert(3, ("Tahiti", "para RTX com 8 GB ou mais"));
+                v.insert(3, ("Tahiti", tr!("para RTX com 8 GB ou mais", "for RTX with 8 GB or more")));
             }
             v
         }
         Card::NvidiaGtx16 => vec![
-            ("AURA (NVIDIA GTX 16)", "feito para GTX 16: 20 fps estáveis, ray tracing por software"),
-            ("MiniXS", "a que menos usa memória"),
+            ("AURA (NVIDIA GTX 16)", tr!("feito para GTX 16: 20 fps estáveis, ray tracing por software", "made for GTX 16: a steady 20 fps, software ray tracing")),
+            ("MiniXS", tr!("a que menos usa memória", "the one that uses the least memory")),
         ],
         Card::NvidiaGtx10 => vec![
-            ("pascal-gtx10", "feito para GTX 10"),
-            ("larp-nomesh-patch", "para placas sem mesh shaders, como a GTX 10"),
+            ("pascal-gtx10", tr!("feito para GTX 10", "made for GTX 10")),
+            ("larp-nomesh-patch", tr!("para placas sem mesh shaders, como a GTX 10", "for cards without mesh shaders, like the GTX 10")),
         ],
         Card::NvidiaOld => {
-            notes.push("NVIDIA anterior à GTX 10: nenhuma build desta lista diz suportar.".to_owned());
+            notes.push(tr!("NVIDIA anterior à GTX 10: nenhuma build desta lista diz suportar.", "NVIDIA older than the GTX 10: no build on this list says it supports them.").to_owned());
             vec![]
         }
         Card::IntelArc => {
-            notes.push("Intel Arc: nenhuma build foi testada. O Clancy tem geração de quadros XeSS 3× e 4× nas placas Intel.".to_owned());
-            vec![("Clancy", "o único com recursos próprios para Intel Arc")]
+            notes.push(tr!("Intel Arc: nenhuma build foi testada. O Clancy tem geração de quadros XeSS 3× e 4× nas placas Intel.", "Intel Arc: no build has been tested. Clancy has XeSS 3× and 4× frame generation on Intel cards.").to_owned());
+            vec![("Clancy", tr!("o único com recursos próprios para Intel Arc", "the only one with its own features for Intel Arc"))]
         }
         Card::IntelIntegrated => {
-            notes.push("Vídeo integrado Intel: as builds não rodam de forma jogável.".to_owned());
+            notes.push(tr!("Vídeo integrado Intel: as builds não rodam de forma jogável.", "Intel integrated graphics: the builds do not run at a playable rate.").to_owned());
             vec![]
         }
         Card::Unknown => vec![],
@@ -184,15 +184,15 @@ pub fn for_card(card: Card, vram_gb: f64, ram_gb: f64) -> (Picks, Vec<String>) {
     if small {
         let light: Picks = match card {
             Card::Rdna2 | Card::Rdna3 | Card::Rdna4 => vec![
-                ("port-gellhorn", "ajustado numa RX 7600 de 8 GB com 16 GB de RAM"),
-                ("Nextena", "para AMD com 8 GB de vídeo e 16 GB de RAM"),
-                ("AURA AMD", "para PCs fracos: segura 20 fps estáveis"),
-                ("MiniXS", "a que menos usa memória de vídeo e RAM"),
+                ("port-gellhorn", tr!("ajustado numa RX 7600 de 8 GB com 16 GB de RAM", "tuned on an 8 GB RX 7600 with 16 GB of RAM")),
+                ("Nextena", tr!("para AMD com 8 GB de vídeo e 16 GB de RAM", "for AMD with 8 GB of video memory and 16 GB of RAM")),
+                ("AURA AMD", tr!("para PCs fracos: segura 20 fps estáveis", "for weak PCs: holds a steady 20 fps")),
+                ("MiniXS", tr!("a que menos usa memória de vídeo e RAM", "the one that uses the least video memory and RAM")),
             ],
             Card::NvidiaRtx => vec![
-                ("LNX-xsp", "para NVIDIA com 8 GB"),
-                ("MiniXS", "a que menos usa memória de vídeo e RAM"),
-                ("VIctory-NVIDIA-Lite", "versão leve para NVIDIA"),
+                ("LNX-xsp", tr!("para NVIDIA com 8 GB", "for NVIDIA with 8 GB")),
+                ("MiniXS", tr!("a que menos usa memória de vídeo e RAM", "the one that uses the least video memory and RAM")),
+                ("VIctory-NVIDIA-Lite", tr!("versão leve para NVIDIA", "light version for NVIDIA")),
             ],
             _ => vec![],
         };
@@ -200,15 +200,14 @@ pub fn for_card(card: Card, vram_gb: f64, ram_gb: f64) -> (Picks, Vec<String>) {
             ports.retain(|(n, _)| *n != pick.0);
             ports.insert(i, pick);
         }
-        notes.push(format!("{vram_gb:.0} GB de memória de vídeo: use o perfil Series S e texturas mais baixas; a renderização neural não cabe."));
+        notes.push(trf!("{vram_gb:.0} GB de memória de vídeo: use o perfil Series S e texturas mais baixas; a renderização neural não cabe.", "{vram_gb:.0} GB of video memory: use the Series S profile and lower textures; neural rendering does not fit."));
     }
     if ram_gb > 0.0 && ram_gb < 24.0 {
-        notes.push(format!(
-            "{ram_gb:.0} GB de RAM: aumente o arquivo de paginação (página PC), feche o navegador antes de jogar e prefira as builds de PC fraco."
+        notes.push(trf!("{ram_gb:.0} GB de RAM: aumente o arquivo de paginação (página PC), feche o navegador antes de jogar e prefira as builds de PC fraco.", "{ram_gb:.0} GB of RAM: enlarge the page file (PC page), close the browser before playing and prefer the builds for weak PCs."
         ));
     }
     if matches!(card, Card::Rdna2) {
-        notes.push("Renderização neural (NeuralHub) em RX 6000: ainda em teste pelo autor.".to_owned());
+        notes.push(tr!("Renderização neural (NeuralHub) em RX 6000: ainda em teste pelo autor.", "Neural rendering (NeuralHub) on RX 6000: still being tested by its author.").to_owned());
     }
     (ports, notes)
 }
@@ -295,7 +294,7 @@ mod tests {
 
     #[test]
     fn every_suggested_build_is_one_the_hub_knows() {
-        for (card, _) in CHOICES {
+        for (card, _, _) in CHOICES {
             for vram in [4.0, 8.0, 16.0] {
                 let (picks, _) = for_card(card, vram, 16.0);
                 for (name, _) in &picks {

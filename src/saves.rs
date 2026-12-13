@@ -6,14 +6,14 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, ensure};
 
 fn copy_dir(from: &Path, to: &Path) -> Result<u64> {
-    std::fs::create_dir_all(to).with_context(|| format!("criando {}", to.display()))?;
+    std::fs::create_dir_all(to).with_context(|| trf!("criando {}", "creating {}", to.display()))?;
     let mut n = 0;
-    for entry in std::fs::read_dir(from).with_context(|| format!("lendo {}", from.display()))?.flatten() {
+    for entry in std::fs::read_dir(from).with_context(|| trf!("lendo {}", "reading {}", from.display()))?.flatten() {
         let (src, dst) = (entry.path(), to.join(entry.file_name()));
         if src.is_dir() {
             n += copy_dir(&src, &dst)?;
         } else {
-            std::fs::copy(&src, &dst).with_context(|| format!("copiando {}", src.display()))?;
+            std::fs::copy(&src, &dst).with_context(|| trf!("copiando {}", "copying {}", src.display()))?;
             n += 1;
         }
     }
@@ -30,14 +30,14 @@ pub fn backup(storage: &Path, backups: &Path, port: &str) -> Result<PathBuf> {
 /// Copies the progress in `from` into `to` (both `storage` folders), after a backup of `to`;
 /// the backup's folder and the number of files copied.
 pub fn transfer(from: &Path, to: &Path, backups: &Path, to_port: &str) -> Result<(PathBuf, u64)> {
-    ensure!(from != to, "origem e destino são a mesma pasta");
+    ensure!(from != to, "{}", trf!("origem e destino são a mesma pasta", "source and destination are the same folder"));
     ensure!(
         from.file_name() == to.file_name(),
-        "os dois saves são de formatos diferentes ({} e {}): o larp 1.3 e o AURA guardam em \"saves\", VODKA, forks e Clancy em \"storage\"",
+        "{}", trf!("os dois saves são de formatos diferentes ({} e {}): o larp 1.3 e o AURA guardam em \"saves\", VODKA, forks e Clancy em \"storage\"", "the two saves are in different formats ({} and {}): larp 1.3 and AURA keep them in \"saves\", VODKA, forks and Clancy in \"storage\"",
         from.display(),
         to.display()
-    );
-    ensure!(from.is_dir(), "a pasta de origem não existe: {}", from.display());
+    ));
+    ensure!(from.is_dir(), "{}", trf!("a pasta de origem não existe: {}", "the source folder does not exist: {}", from.display()));
     let kept = backup(to, backups, &format!("{to_port}_antes-da-copia"))?;
     let n = copy_dir(from, to)?;
     Ok((kept, n))
@@ -67,7 +67,7 @@ pub fn unify(saves: &[(String, PathBuf)], backups: &Path) -> Result<Vec<String>>
             done.extend(unify_group(&group, backups)?);
         }
     }
-    ensure!(!done.is_empty(), "são precisos pelo menos dois ports com save do mesmo formato");
+    ensure!(!done.is_empty(), "{}", trf!("são precisos pelo menos dois ports com save do mesmo formato", "at least two builds with a save in the same format are needed"));
     Ok(done)
 }
 
@@ -75,11 +75,11 @@ fn unify_group(saves: &[(String, PathBuf)], backups: &Path) -> Result<Vec<String
     let (from_port, from) = saves
         .iter()
         .max_by_key(|(_, dir)| last_change(dir))
-        .context("nenhum save encontrado")?;
-    let mut done = vec![format!("Save mais recente: {from_port} ({})", from.display())];
+        .context(tr!("nenhum save encontrado", "no save found"))?;
+    let mut done = vec![trf!("Save mais recente: {from_port} ({})", "Newest save: {from_port} ({})", from.display())];
     for (port, dir) in saves.iter().filter(|(_, d)| d != from) {
         let (kept, n) = transfer(from, dir, backups, port)?;
-        done.push(format!("{port}: {n} arquivos copiados; o save antigo ficou em {}", kept.display()));
+        done.push(trf!("{port}: {n} arquivos copiados; o save antigo ficou em {}", "{port}: {n} files copied; the old save was kept in {}", kept.display()));
     }
     Ok(done)
 }

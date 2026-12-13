@@ -52,7 +52,14 @@ pub struct Port {
     /// Folder names under `%APPDATA%` and `%LOCALAPPDATA%` where it keeps data and logs.
     pub app_dirs: &'static [&'static str],
     /// What the hub says about the build: the cards it is for, what it is good at.
-    pub note: &'static str,
+    pub notes: [&'static str; 2],
+}
+
+impl Port {
+    /// What the hub says about it, in the language chosen.
+    pub fn note(&self) -> &'static str {
+        self.notes[usize::from(crate::util::en())]
+    }
 }
 
 fn lower(name: &str) -> String {
@@ -174,8 +181,8 @@ fn not_nvidia_tag(tag: &str) -> bool {
 const LARP_GAMES: &[&str] = &["larp.exe", "victory.exe"];
 
 macro_rules! port {
-    ($id:literal, $name:literal, $repo:literal, $gpu:ident, $pre:literal, $asset:ident, $tag:ident, [$($l:literal),*], $games:expr, [$($a:literal),*], $note:literal) => {
-        Port { id: $id, name: $name, repo: $repo, gpu: Gpu::$gpu, pre: $pre, asset: $asset, tag: $tag, launchers: &[$($l),*], games: $games, app_dirs: &[$($a),*], note: $note }
+    ($id:literal, $name:literal, $repo:literal, $gpu:ident, $pre:literal, $asset:ident, $tag:ident, [$($l:literal),*], $games:expr, [$($a:literal),*], $note:literal, $note_en:literal) => {
+        Port { id: $id, name: $name, repo: $repo, gpu: Gpu::$gpu, pre: $pre, asset: $asset, tag: $tag, launchers: &[$($l),*], games: $games, app_dirs: &[$($a),*], notes: [$note, $note_en] }
     };
 }
 
@@ -185,61 +192,61 @@ macro_rules! port {
 /// release has no file the hub recognises, it says so instead of guessing.
 pub const PORTS: [Port; 28] = [
     port!("vodka", "VODKA", "skuza-oss/vodka", Both, false, vodka_asset, any_tag, ["vodka-launcher.exe"], &["vodka.exe"], ["app.skuza.vodka"],
-        "NVIDIA e AMD (AMD experimental desde a 0.7.0). O melhor resultado medido numa RX 9070 XT."),
+        "NVIDIA e AMD (AMD experimental desde a 0.7.0). O melhor resultado medido numa RX 9070 XT.", "NVIDIA and AMD (AMD experimental since 0.7.0). The best result measured on an RX 9070 XT."),
     port!("whiskey", "Whiskey", "nerofrizzy/Whiskey", Both, false, whiskey_asset, any_tag, ["whiskey-launcher.exe"], &["whiskey.exe", "vodka.exe"], ["app.whiskey.launcher"],
-        "Baseado na VODKA 0.7.0: otimizado para NVIDIA RTX, roda também em AMD."),
+        "Baseado na VODKA 0.7.0: otimizado para NVIDIA RTX, roda também em AMD.", "Based on VODKA 0.7.0: optimized for NVIDIA RTX, also runs on AMD."),
     port!("clancy", "Clancy", "ka1qux/clancy-larp", Both, false, clancy_asset, any_tag, ["Clancy Launcher.exe"], &["clancy.exe"], [],
-        "Roda em AMD, NVIDIA e Intel Arc. DLSS, Ray Reconstruction e geração de quadros."),
+        "Roda em AMD, NVIDIA e Intel Arc. DLSS, Ray Reconstruction e geração de quadros.", "Runs on AMD, NVIDIA and Intel Arc. DLSS, Ray Reconstruction and frame generation."),
     port!("minixs", "MiniXS", "Androtim/MiniXS", Both, true, windows_zip, any_tag, ["MiniXS.exe"], &["MiniXS.exe", "larp.exe"], [],
-        "NVIDIA e AMD, a que menos usa memória de vídeo e RAM. Só publica versões de teste."),
+        "NVIDIA e AMD, a que menos usa memória de vídeo e RAM. Só publica versões de teste.", "NVIDIA and AMD, the one that uses the least video memory and RAM. Only publishes test versions."),
     port!("linkoarts", "LinkoArts", "linkoovosh/LinkoArts-build", Both, false, linko_asset, any_tag, ["LinkoArts-Launcher.exe"], LARP_GAMES, [],
-        "LarpCity com correções para AMD e launcher próprio (em russo)."),
+        "LarpCity com correções para AMD e launcher próprio (em russo).", "LarpCity with AMD fixes and its own launcher (in Russian)."),
     port!("nomesh", "larp-nomesh-patch", "cgz12345/larp-nomesh-patch", Both, false, nomesh_asset, any_tag, ["vodka-launcher.exe", "Play-LARP-NoMesh.cmd"], &["vodka.exe", "larp.exe"], [],
-        "PC fraco: GTX 10 (Pascal) e RX 5000 (RDNA 1), placas sem mesh shaders. Base VODKA 0.7.0."),
+        "PC fraco: GTX 10 (Pascal) e RX 5000 (RDNA 1), placas sem mesh shaders. Base VODKA 0.7.0.", "Weak PC: GTX 10 (Pascal) and RX 5000 (RDNA 1), cards without mesh shaders. Based on VODKA 0.7.0."),
     port!("larpcity-amd", "LarpCity (AMD)", "larpcity/larp", Amd, true, larp_amd_asset, amd_tag, ["series-x.cmd"], LARP_GAMES, [],
-        "O projeto principal, canal AMD (versões de teste com as correções para Radeon). Rode o configure.cmd uma vez."),
+        "O projeto principal, canal AMD (versões de teste com as correções para Radeon). Rode o configure.cmd uma vez.", "The main project, AMD channel (test versions with the Radeon fixes). Run configure.cmd once."),
     port!("sherex", "Sherex AMD", "lyrio4148-code/Sherex-AMD", Amd, false, sherex_asset, any_tag, ["sherex-launcher.exe"], &["vodka.exe"], ["sherex-amd", "app.sherex.amd"],
-        "Feito para AMD (testado numa RX 6600)."),
+        "Feito para AMD (testado numa RX 6600).", "Made for AMD (tested on an RX 6600)."),
     port!("san", "San AMD-Enhanced", "san7712/San-AMD-Enhanced", Amd, false, san_asset, any_tag, ["SanLauncher.exe"], &["larp.exe"], [],
-        "Feito para AMD (RX 6000 em diante; FSR 4 nativo na RX 9000)."),
+        "Feito para AMD (RX 6000 em diante; FSR 4 nativo na RX 9000).", "Made for AMD (RX 6000 onwards; native FSR 4 on the RX 9000)."),
     port!("vodka-rdna", "vodka-rdna", "VGLALALA/vodka-rdna", Amd, false, vodka_rdna_asset, any_tag, ["vodka-launcher.exe"], &["vodka.exe"], ["app.vglalala.vodka-rdna"],
-        "VODKA adaptada para Radeon (RX 6000 em diante)."),
+        "VODKA adaptada para Radeon (RX 6000 em diante).", "VODKA adapted for Radeon (RX 6000 onwards)."),
     port!("revictory", "ReVictory-RDNA", "VGLALALA/ReVictory-RDNA", Amd, false, larp_fork_amd, any_tag, ["ReVictory-RDNA3.exe"], LARP_GAMES, [],
-        "Ajustado para AMD RX 7000 (RDNA 3)."),
+        "Ajustado para AMD RX 7000 (RDNA 3).", "Tuned for AMD RX 7000 (RDNA 3)."),
     port!("darp", "Darp", "Zackpaul15/Darp", Amd, false, darp_asset, any_tag, ["Darp.exe"], &["darp-core.exe", "larp.exe"], [],
-        "LarpCity AMD focado em FSR 4 e geração de quadros suave."),
+        "LarpCity AMD focado em FSR 4 e geração de quadros suave.", "LarpCity AMD focused on FSR 4 and smooth frame generation."),
     port!("rockstche", "ROCKSTCHE", "rockstche/rockstche", Amd, false, windows_zip, any_tag, ["ROCKSTCHE.exe"], &["ROCKSTCHE-motor.exe", "rockstche.exe", "larp.exe"], [],
-        "Em português. AMD RX 6000, 7000 e 9000."),
+        "Em português. AMD RX 6000, 7000 e 9000.", "In Portuguese. AMD RX 6000, 7000 and 9000."),
     port!("wizardslop", "wizardslop", "wizard369op/wizardslop", Amd, false, windows_zip, any_tag, ["larpslop.exe"], LARP_GAMES, [],
-        "Fork do larp para AMD Radeon."),
+        "Fork do larp para AMD Radeon.", "larp fork for AMD Radeon."),
     port!("aura-amd", "AURA AMD", "nogueiraaaabb/aura", Amd, false, aura_asset, amd_tag, ["aura.cmd"], &["aura.exe"], [],
-        "PC fraco: 20 fps estáveis. RX 6000 ou mais nova (testado numa RX 7600)."),
+        "PC fraco: 20 fps estáveis. RX 6000 ou mais nova (testado numa RX 7600).", "Weak PC: a steady 20 fps. RX 6000 or newer (tested on an RX 7600)."),
     port!("lumegx", "LumeGX-RDNA1", "gabztoo/LumeGX-RDNA1", Amd, true, larp_fork_amd, any_tag, ["play-rx5700xt.cmd", "series-x.cmd"], LARP_GAMES, [],
-        "PC fraco: AMD RX 5000 (RDNA 1, RX 5700 XT)."),
+        "PC fraco: AMD RX 5000 (RDNA 1, RX 5700 XT).", "Weak PC: AMD RX 5000 (RDNA 1, RX 5700 XT)."),
     port!("gellhorn", "port-gellhorn", "luannzin/port-gellhorn", Amd, false, windows_zip, any_tag, ["port-gellhorn.exe"], LARP_GAMES, [],
-        "PC fraco: ajustado numa RX 7600 8 GB com 16 GB de RAM."),
+        "PC fraco: ajustado numa RX 7600 8 GB com 16 GB de RAM.", "Weak PC: tuned on an 8 GB RX 7600 with 16 GB of RAM."),
     port!("nextena", "Nextena", "xSavunBeyHD/Nextena", Amd, false, nextena_asset, not_nvidia_tag, [], &["victory.exe", "larp.exe"], [],
-        "PC fraco: AMD RX 6000 em diante com 8 GB de vídeo e 16 GB de RAM (em turco)."),
+        "PC fraco: AMD RX 6000 em diante com 8 GB de vídeo e 16 GB de RAM (em turco).", "Weak PC: AMD RX 6000 onwards with 8 GB of video memory and 16 GB of RAM (in Turkish)."),
     port!("larpcity-nvidia", "LarpCity (NVIDIA)", "larpcity/larp", Nvidia, false, larp_nvidia_asset, not_amd_tag, ["series-x.cmd"], LARP_GAMES, [],
-        "O projeto principal, canal estável para NVIDIA. Rode o configure.cmd uma vez."),
+        "O projeto principal, canal estável para NVIDIA. Rode o configure.cmd uma vez.", "The main project, stable channel for NVIDIA. Run configure.cmd once."),
     port!("tequila", "Tequila", "recompdev/tequila", Nvidia, false, tequila_asset, any_tag, ["tequila-launcher.exe"], &["tequila.exe", "vodka.exe"], ["app.tequila.launcher"],
-        "Fork da VODKA para NVIDIA RTX, com foco na imagem e no ray tracing."),
+        "Fork da VODKA para NVIDIA RTX, com foco na imagem e no ray tracing.", "VODKA fork for NVIDIA RTX, focused on image quality and ray tracing."),
     port!("sixmoon", "sixmoon", "srmooon/sixmoon", Nvidia, false, sixmoon_asset, any_tag, ["sixmoon.exe"], &["sixmoon.exe"], [],
-        "Só NVIDIA RTX: recusa AMD e Intel ao abrir."),
+        "Só NVIDIA RTX: recusa AMD e Intel ao abrir.", "NVIDIA RTX only: refuses AMD and Intel at start."),
     port!("tahiti", "Tahiti", "BeNulster/tahiti", Nvidia, false, tahiti_asset, any_tag, ["tahiti-launcher.exe"], &["tahiti.exe", "vodka.exe"], ["app.tahiti.port"],
-        "NVIDIA RTX com 8 GB ou mais."),
+        "NVIDIA RTX com 8 GB ou mais.", "NVIDIA RTX with 8 GB or more."),
     port!("funk", "funk-larp", "funkyraptorzz/funk-larp", Nvidia, false, funk_asset, any_tag, ["play-1440p.cmd", "play-1080p.cmd"], LARP_GAMES, [],
-        "Fork pessoal do larp para NVIDIA."),
+        "Fork pessoal do larp para NVIDIA.", "Personal larp fork for NVIDIA."),
     port!("larpception", "LarpCeption", "codyrainy-bit/LarpCeption", Nvidia, false, larp_fork_nvidia, any_tag, ["series-x.cmd"], LARP_GAMES, [],
-        "Fork do larp para NVIDIA com ganhos de desempenho e correções visuais."),
+        "Fork do larp para NVIDIA com ganhos de desempenho e correções visuais.", "larp fork for NVIDIA with performance gains and visual fixes."),
     port!("nvidia-lite", "VIctory-NVIDIA-Lite", "Dipuuu111/VIctory-NVIDIA-Lite", Nvidia, false, larp_fork_nvidia, any_tag, ["series-x.cmd"], LARP_GAMES, [],
-        "Versão leve para NVIDIA."),
+        "Versão leve para NVIDIA.", "Light version for NVIDIA."),
     port!("lnx", "LNX-xsp", "Linox-IDK/LNX-xsp", Nvidia, false, windows_zip, any_tag, ["play.cmd"], LARP_GAMES, [],
-        "PC fraco: NVIDIA com 8 GB de vídeo."),
+        "PC fraco: NVIDIA com 8 GB de vídeo.", "Weak PC: NVIDIA with 8 GB of video memory."),
     port!("aura", "AURA (NVIDIA GTX 16)", "nogueiraaaabb/aura", Nvidia, false, aura_asset, not_amd_tag, ["aura.cmd"], &["aura.exe"], [],
-        "PC fraco: NVIDIA GTX 16 (sem ray tracing). 20 fps estáveis."),
+        "PC fraco: NVIDIA GTX 16 (sem ray tracing). 20 fps estáveis.", "Weak PC: NVIDIA GTX 16 (no ray tracing). A steady 20 fps."),
     port!("pascal", "pascal-gtx10", "cicicitroen/pascal-gtx10", Nvidia, false, windows_zip, any_tag, ["Jouer-GTX10.cmd"], LARP_GAMES, [],
-        "PC fraco: NVIDIA GTX 10 (Pascal), em francês."),
+        "PC fraco: NVIDIA GTX 10 (Pascal), em francês.", "Weak PC: NVIDIA GTX 10 (Pascal), in French."),
 ];
 
 /// The builds played on a real PC while the hub was made (an RX 9070 XT, December 2026).
