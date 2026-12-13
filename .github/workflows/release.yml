@@ -6,13 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       versao:
-        description: "Nome da versão (por exemplo teste4 ou v0.1.0)"
+        description: "Nome da versão, sem espaços (por exemplo v0.1 ou teste5)"
         required: true
   push:
     tags: ["*"]
 
 env:
-  VERSAO: ${{ inputs.versao || github.ref_name }}
+  NOME: ${{ inputs.versao || github.ref_name }}
 
 permissions:
   contents: write
@@ -22,6 +22,14 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Version name
+        shell: pwsh
+        # A tag takes no spaces: "buildhub - 0.1" becomes "buildhub-0.1".
+        run: |
+          $v = ($env:NOME.Trim() -replace '[^A-Za-z0-9._-]+', '-') -replace '-{2,}', '-'
+          $v = $v.Trim('-', '.')
+          if (-not $v) { throw "Nome de versão vazio" }
+          "VERSAO=$v" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
       - name: Build
         run: cargo build --release --locked
       - name: Package
