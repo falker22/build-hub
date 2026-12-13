@@ -1,0 +1,43 @@
+# A tag (for example v0.1.0 or teste5) builds BuildHub.exe on Windows and publishes it, with
+# its SHA-256, as a pre-release of that tag.
+name: release
+
+on:
+  push:
+    tags: ["*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: cargo build --release --locked
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory pkg | Out-Null
+          Copy-Item target\release\BuildHub.exe pkg\
+          Copy-Item README.md pkg\LEIA-ME.md
+          Compress-Archive -Path pkg\* -DestinationPath "BuildHub-${{ github.ref_name }}.zip"
+          $exe = (Get-FileHash pkg\BuildHub.exe -Algorithm SHA256).Hash
+          $zip = (Get-FileHash "BuildHub-${{ github.ref_name }}.zip" -Algorithm SHA256).Hash
+          "SHA-256 do BuildHub.exe: $exe`nSHA-256 do zip: $zip" | Out-File sha.txt -Encoding utf8
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $notes = @"
+          Build Hub (versão de teste): uma janela para as builds de PC feitas sobre o larp, separadas em AMD e NVIDIA, com filtro de build recomendada para o seu PC.
+
+          **Aviso:** as builds são de outros autores; não temos responsabilidade por elas, e nem todas foram testadas. Use por sua conta e risco.
+
+          Como usar: extraia o zip numa pasta e abra o BuildHub.exe. O Windows pode avisar (SmartScreen) porque o programa não tem assinatura digital.
+
+          $(Get-Content sha.txt -Raw)
+          "@
+          gh release create "${{ github.ref_name }}" "BuildHub-${{ github.ref_name }}.zip" --prerelease --title "Build Hub ${{ github.ref_name }}" --notes $notes

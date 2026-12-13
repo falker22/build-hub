@@ -1,0 +1,20 @@
+Build Hub: origin of the code and notices
+=========================================
+
+Build Hub is distributed under the GNU General Public License, version 3 or
+(at your option) any later version. See LICENSE.
+
+It started inside the Clancy project (https://github.com/ka1qux/clancy-larp,
+GPL-3.0-or-later), in the fork https://github.com/falker22/clancy-larp, and
+was moved to its own repository in December 2026. Taken from Clancy:
+
+- crates/clancy-net: downloads (WinHTTP), SHA-256 (CNG), Authenticode
+  signers (WinTrust) and zip extraction, unchanged.
+- src/amdnr.rs: the AMDNR installer of the Clancy launcher, adapted.
+- src/dialogs.rs: the folder picker of the Clancy launcher.
+
+Build Hub contains no game files and no files of the builds it lists, of
+AMDNR (https://github.com/3zwr1/AMD-NR---OptiScaler), of NeuralHub or of
+NVIDIA. It downloads each build and AMDNR from their own GitHub releases and
+checks the SHA-256 they publish. The builds are their authors' work, under
+their own licenses; the hub takes no responsibility for them.
