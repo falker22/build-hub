@@ -76,7 +76,8 @@ fn load_picture(ctx: &egui::Context, path: &std::path::Path) -> Result<egui::Tex
     let rgba = img.to_rgba8();
     let size = [rgba.width() as usize, rgba.height() as usize];
     let pixels = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
-    Ok(ctx.load_texture("mapa", pixels, egui::TextureOptions::LINEAR))
+    let options = egui::TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::LINEAR };
+    Ok(ctx.load_texture("mapa", pixels, options))
 }
 
 impl Hub {
@@ -124,6 +125,15 @@ impl Hub {
         ui.horizontal_wrapped(|ui| {
             if ui.button(tr!("🖼 Escolher imagem do mapa…", "🖼 Choose the map picture…")).clicked() {
                 self.pick(Pick::Picture, tr!("Imagem do mapa do jogo (PNG, JPG ou WebP)", "Picture of the game's map (PNG, JPG or WebP)"));
+            }
+            if self.mapv.map.picture.is_some()
+                && ui.button(tr!("🗑 Remover imagem", "🗑 Remove picture")).on_hover_text(tr!("Tira a imagem do mapa do hub (o arquivo continua no seu PC; os pontos ficam)", "Takes the map picture out of the hub (the file stays on your PC; the points stay)")).clicked()
+            {
+                self.mapv.map.picture = None;
+                self.mapv.texture = None;
+                self.mapv.texture_error = None;
+                self.mapv.view = egui::Rect::ZERO;
+                self.save_map();
             }
             if ui.button(tr!("📥 Importar lista…", "📥 Import list…")).on_hover_text(tr!("Pontos que alguém compartilhou (.tsv); os seus ficam, os de mesmo id são atualizados", "Points someone shared (.tsv); yours stay, those with the same id are updated")).clicked() {
                 self.pick(Pick::ImportList, tr!("Lista de pontos do mapa (.tsv)", "List of map points (.tsv)"));
@@ -290,10 +300,17 @@ impl Hub {
         let mut pick_region = None;
         let mut moved = false;
         let chapter = self.mapv.map.chapter;
-        let zoom = (outer / self.mapv.view.width().max(1.0)).max(0.05);
+        let _ = outer;
+        // Words are drawn over the scene, at the screen's own size, so they stay sharp at any zoom:
+        // (place in the scene, text, size on screen, colour, with a dark edge).
+        let mut words: Vec<(egui::Pos2, String, f32, egui::Color32, bool)> = Vec::new();
+        let mut scene_layer = None;
         let pulse = (ui.input(|i| i.time) * 4.0).sin() as f32 * 0.5 + 0.5;
-        let scene = egui::Scene::new().zoom_range(0.05..=12.0);
+        let canvas = ui.max_rect();
+        let scene = egui::Scene::new().zoom_range(0.05..=12.0).scroll_zooms(true);
         scene.show(ui, &mut view, |ui| {
+            scene_layer = Some(ui.layer_id());
+            let zoom = ui.ctx().layer_transform_to_global(ui.layer_id()).map_or(1.0, |t| t.scaling).max(0.01);
             let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click());
             ui.painter().image(texture.id(), rect, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), egui::Color32::WHITE);
             let to_map = |pos: egui::Pos2| ((pos - rect.min) / size).to_pos2();
@@ -307,20 +324,16 @@ impl Hub {
 
             // Region names: white letters with a dark edge, the same size on screen at any zoom.
             if self.mapv.show_regions {
-                let font = egui::FontId::proportional((22.0 / zoom).min(70.0));
-                let edge = 1.6 / zoom;
+                let font = egui::FontId::proportional(20.0);
                 for (i, r) in self.mapv.map.regions.iter_mut().enumerate() {
                     let at = rect.min + egui::vec2(r.x * size.x, r.y * size.y);
-                    let painter = ui.painter();
-                    let galley = painter.layout_no_wrap(r.name.clone(), font.clone(), egui::Color32::PLACEHOLDER);
-                    let pos = at - galley.size() / 2.0;
-                    for (dx, dy) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0), (0.0, -1.4), (0.0, 1.4), (-1.4, 0.0), (1.4, 0.0)] {
-                        painter.galley(pos + egui::vec2(dx, dy) * edge, galley.clone(), egui::Color32::from_black_alpha(200));
-                    }
+                    let galley = ui.painter().layout_no_wrap(r.name.clone(), font.clone(), egui::Color32::WHITE);
+                    let half = galley.size() / zoom / 2.0;
+                    let pos = at - half;
                     let chosen = self.mapv.edit_regions && self.mapv.region == Some(i);
-                    painter.galley(pos, galley.clone(), if chosen { egui::Color32::from_rgb(255, 210, 80) } else { egui::Color32::WHITE });
+                    words.push((at, r.name.clone(), 20.0, if chosen { egui::Color32::from_rgb(255, 210, 80) } else { egui::Color32::WHITE }, true));
                     if self.mapv.edit_regions {
-                        let hit = ui.interact(egui::Rect::from_min_size(pos, galley.size()), ui.scope_id().with(("regiao", i)), egui::Sense::click_and_drag());
+                        let hit = ui.interact(egui::Rect::from_min_size(pos, half * 2.0), ui.scope_id().with(("regiao", i)), egui::Sense::click_and_drag());
                         if hit.dragged() {
                             let d = hit.drag_delta();
                             r.x = (r.x + d.x / size.x).clamp(0.0, 1.0);
@@ -371,7 +384,7 @@ impl Hub {
                 } else {
                     p.category.chars().next().map_or_else(|| "•".to_owned(), |c| c.to_uppercase().collect())
                 };
-                painter.text(head, egui::Align2::CENTER_CENTER, mark, egui::FontId::proportional(r * 1.2), egui::Color32::WHITE);
+                words.push((head, mark, 11.0, egui::Color32::WHITE, false));
                 let hit = ui.interact(egui::Rect::from_center_size(head, egui::vec2(r * 2.4, r * 3.6)), ui.scope_id().with(("ponto", &p.id)), egui::Sense::click());
                 let mut tip_text = if p.category.is_empty() { p.name.clone() } else { format!("{} · {}", p.name, p.category) };
                 match when {
@@ -390,6 +403,23 @@ impl Hub {
             }
         });
         self.mapv.view = view;
+        if let Some(layer) = scene_layer
+            && let Some(t) = ui.ctx().layer_transform_to_global(layer)
+        {
+            let over = egui::LayerId::new(layer.order, layer.id.with("palavras"));
+            ui.ctx().set_sublayer(layer, over);
+            let painter = ui.ctx().layer_painter(over).with_clip_rect(canvas.intersect(ui.clip_rect()));
+            for (at, text, px, colour, edge) in words {
+                let galley = painter.layout_no_wrap(text, egui::FontId::proportional(px), egui::Color32::PLACEHOLDER);
+                let pos = (t * at - galley.size() / 2.0).round();
+                if edge {
+                    for (dx, dy) in [(-1.5, -1.5), (1.5, -1.5), (-1.5, 1.5), (1.5, 1.5), (0.0, -2.0), (0.0, 2.0), (-2.0, 0.0), (2.0, 0.0)] {
+                        painter.galley(pos + egui::vec2(dx, dy), galley.clone(), egui::Color32::from_black_alpha(210));
+                    }
+                }
+                painter.galley(pos, galley, colour);
+            }
+        }
         if self.mapv.map.points.iter().any(|p| p.when(chapter) == When::LastChance && !self.mapv.map.taken.contains(&p.id)) {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(50));
         }
