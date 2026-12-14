@@ -528,7 +528,7 @@ impl Hub {
                     for i in list {
                         *counts.entry(a.locs[*i].kind.as_str()).or_default() += 1;
                     }
-                    let top = counts.into_iter().max_by_key(|(_, n)| *n).map(|(k, _)| k).unwrap_or_default();
+                    let top = counts.into_iter().max_by(|a, b| a.1.cmp(&b.1).then(b.0.cmp(a.0))).map(|(k, _)| k).unwrap_or_default();
                     let fill = a.kind(top).map_or(Color32::GRAY, |k| rgb(k.colour));
                     let r = 11.0 + (list.len() as f32).log2() * 2.2;
                     painter.circle(at, r + 4.0, fill.gamma_multiply(0.3), egui::Stroke::NONE);
