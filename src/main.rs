@@ -29,6 +29,8 @@ mod amdnr;
 mod config;
 mod dialogs;
 mod logs;
+mod map;
+mod mapview;
 mod neural;
 mod pc;
 mod ports;
@@ -72,6 +74,13 @@ enum Pick {
     Custom,
     /// A `nvngx_dlssnr.dll` to check.
     Dll,
+    /// The picture of the game's map.
+    Picture,
+    /// A list of map points someone shared.
+    ImportList,
+    /// The backups of a save before and after picking an item up.
+    SaveBefore,
+    SaveAfter,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -79,6 +88,7 @@ enum Page {
     Ports,
     Neural,
     Saves,
+    Map,
     Performance,
     Pc,
 }
@@ -109,6 +119,8 @@ struct Hub {
     pick_card: advice::Card,
     pick_vram: f64,
     pick_ram: f64,
+    /// The Map page.
+    mapv: mapview::State,
 }
 
 /// What the person reads, and accepts, the first time the hub opens; also kept on the first page.
@@ -182,6 +194,7 @@ impl Hub {
             keep: Default::default(),
             asked: Default::default(),
             rescan_at: None,
+            mapv: Default::default(),
             brand: Gpu::Amd,
             pick_card: advice::Card::Unknown,
             pick_vram: 8.0,
@@ -264,6 +277,11 @@ impl Hub {
         std::thread::spawn(move || {
             let path = match what {
                 Pick::Dll => dialogs::pick_file(&title, "nvngx_dlssnr.dll", "nvngx_dlssnr.dll;*.dll"),
+                Pick::Picture => dialogs::pick_file(&title, "PNG / JPG", "*.png;*.jpg;*.jpeg"),
+                Pick::ImportList => dialogs::pick_file(&title, "TSV", "*.tsv;*.txt"),
+                Pick::SaveBefore | Pick::SaveAfter => {
+                    dialogs::pick_folder(&title, &config::data_dir().join("backups").display().to_string(), false)
+                }
                 Pick::Install(..) => dialogs::pick_folder(&title, "", true),
                 _ => dialogs::pick_folder(&title, "", false),
             };
@@ -274,6 +292,7 @@ impl Hub {
 
     fn picked(&mut self, what: Pick, path: PathBuf) {
         match what {
+            Pick::Picture | Pick::ImportList | Pick::SaveBefore | Pick::SaveAfter => self.picked_map(what, path),
             Pick::Folder(id) => {
                 self.config.ports.insert(id.to_owned(), path);
                 self.save_config();
@@ -1079,7 +1098,7 @@ impl eframe::App for Hub {
             ui.horizontal(|ui| {
                 ui.heading("Build Hub");
                 ui.separator();
-                for (page, name) in [(Page::Ports, "Builds"), (Page::Neural, tr!("Renderização neural", "Neural rendering")), (Page::Saves, "Saves"), (Page::Performance, tr!("Desempenho", "Performance")), (Page::Pc, "PC")] {
+                for (page, name) in [(Page::Ports, "Builds"), (Page::Neural, tr!("Renderização neural", "Neural rendering")), (Page::Saves, "Saves"), (Page::Map, tr!("Mapa", "Map")), (Page::Performance, tr!("Desempenho", "Performance")), (Page::Pc, "PC")] {
                     ui.selectable_value(&mut self.page, page, name);
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| self.language(ui));
@@ -1103,12 +1122,17 @@ impl eframe::App for Hub {
             });
         });
         egui::CentralPanel::default().show(ui, |ui| {
+            if self.page == Page::Map {
+                self.page_map(ui);
+                return;
+            }
             egui::ScrollArea::vertical().show(ui, |ui| match self.page {
                 Page::Ports => self.page_ports(ui),
                 Page::Neural => self.page_neural(ui),
                 Page::Saves => self.page_saves(ui),
                 Page::Performance => self.page_performance(ui),
                 Page::Pc => self.page_pc(ui),
+                Page::Map => {}
             });
         });
     }

@@ -28,6 +28,7 @@ The language (English or Portuguese) is chosen at the top of the window; the fir
 | **Builds** | At the top, the **"Which build for your PC?"** filter: choose the graphics card, video memory and RAM (or click **Use this PC's**) and the hub shows the recommended build and the other suggested ones, in order. Below, the list of builds for **AMD Radeon** or **NVIDIA GeForce** (the ones that run on both appear on both), with each one's download count. Installed builds are at the top, the ones not on the PC below. The hub finds builds already installed (Desktop, Downloads, Documents, `C:\Games`) and adds a build by its folder. It shows each one's newest version and downloads it to a new, empty folder (updates are left to each build's own launcher). |
 | **Neural rendering** | Installs, fixes and removes AMDNR for each build, finds NeuralHub and downloads its official installer (only with the published SHA-256). Checks the `nvngx_dlssnr.dll` you choose: it needs NVIDIA's valid digital signature and version 310.8 or newer. Has optional links to DLSS, Ray Reconstruction and frame generation on TechPowerUp. |
 | **Saves** | Backs up each save and copies progress from one build to another. Also has **Unify saves**: the save changed last goes to the other builds of the same format, always with a backup first. larp 1.3 and AURA use the `saves` format; VODKA, forks and Clancy use `storage`. |
+| **Map** | An interactive map of the collectibles: you choose a picture of the game's map (your own screenshot; the hub does not ship the map), make points by category and tick each one as picked up. Has category filters, picked-up counts, search, zoom and lists to **import and export** (the exported file does not carry what you picked up). Under **Link to the game**, the test that compares two backups of a save (before and after picking up an item) to find where the save keeps the items picked up: once that is known, the map ticks them by itself. |
 | **Performance** | **Which build to use on this PC:** by the graphics card and by what the logs measured. Shows the last time each build ran: card seen by the game, average FPS, worst 10% and hitches. Warns when the game saw an NVIDIA card on an AMD PC. |
 | **PC** | Checks the page file, with the reason and the steps. Under **Open programs**, lists the ones that weigh on the game (browsers, OBS, Discord, Spotify, Steam, Epic and other launchers) and closes each one or all the ticked ones: first it asks the program to close, like clicking the X; if it stays open, **Force** appears. Nothing from Windows or the graphics driver goes on the list. |
 
@@ -36,6 +37,7 @@ The language (English or Portuguese) is chosen at the top of the window; the fir
 - `buildhub.ini`, next to `BuildHub.exe`: the builds' folders and the language.
 - `BuildHub-dados\backups`: the save backups.
 - `BuildHub-dados\downloads`: the NeuralHub installer.
+- `BuildHub-dados\mapa`: the map points (`pontos.tsv`), what you picked up (`pegos.txt`) and the exported lists.
 
 ## Building
 

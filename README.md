@@ -28,6 +28,7 @@ O idioma (português ou inglês) se escolhe no topo da janela; na primeira vez, 
 | **Builds** | No topo, o filtro **"Qual build para o seu PC?"**: escolha a placa, a memória de vídeo e a RAM (ou clique em **Usar a deste PC**) e o hub mostra a build recomendada e as outras indicadas, em ordem. Abaixo, a lista de builds para **AMD Radeon** ou **NVIDIA GeForce** (as que rodam nas duas aparecem nas duas), com o número de downloads de cada uma. As builds instaladas aparecem em cima e as que não estão no PC, embaixo. O hub procura builds já instaladas (Área de Trabalho, Downloads, Documentos, `C:\Games`) e adiciona uma build pela pasta. Mostra a versão mais nova de cada uma e baixa numa pasta nova e vazia (as atualizações ficam com o launcher de cada build). |
 | **Renderização neural** | Instala, corrige e remove o AMDNR de cada build, encontra o NeuralHub e baixa o instalador oficial dele (só com o SHA-256 publicado). Confere o `nvngx_dlssnr.dll` que você escolher: precisa da assinatura digital válida da NVIDIA e da versão 310.8 ou mais nova. Tem links opcionais para o DLSS, o Ray Reconstruction e a geração de quadros no TechPowerUp. |
 | **Saves** | Faz backup de cada save e copia o progresso de uma build para outra. Também tem o **Unificar saves**: o save mudado por último vai para as outras builds do mesmo formato, sempre com backup antes. O larp 1.3 e o AURA usam o formato `saves`; VODKA, forks e Clancy usam `storage`. |
+| **Mapa** | Um mapa interativo dos colecionáveis: você escolhe uma imagem do mapa do jogo (uma captura sua; o hub não traz o mapa), cria pontos por categoria e marca cada um como pego. Tem filtros por categoria, contagem de pegos, busca, zoom e listas para **importar e exportar** (o arquivo exportado não leva o que você já pegou). Em **Ligar ao jogo**, o teste que compara dois backups do save (antes e depois de pegar um item) para descobrir onde o save guarda os itens pegos: quando isso for conhecido, o mapa marca sozinho. |
 | **Desempenho** | **Qual build usar neste PC:** pela placa de vídeo e pelo que os logs mediram. Mostra a última vez que cada build rodou: placa vista pelo jogo, FPS médio, 10% piores e travadas. Avisa quando o jogo viu uma placa NVIDIA num PC AMD (o disfarce do AMDNR). |
 | **PC** | Confere o arquivo de paginação, com o porquê e o passo a passo. Em **Programas abertos**, mostra os que pesam no jogo (navegadores, OBS, Discord, Spotify, Steam, Epic e outros launchers) e fecha cada um ou todos os marcados: primeiro pede para fechar, como clicar no X; se continuar aberto, aparece **Forçar**. Nada do Windows nem do driver da placa entra na lista. |
 
@@ -36,6 +37,7 @@ O idioma (português ou inglês) se escolhe no topo da janela; na primeira vez, 
 - `buildhub.ini`, ao lado do `BuildHub.exe`: as pastas das builds.
 - `BuildHub-dados\backups`: os backups de saves.
 - `BuildHub-dados\downloads`: o instalador do NeuralHub.
+- `BuildHub-dados\mapa`: os pontos do mapa (`pontos.tsv`), o que você já pegou (`pegos.txt`) e as listas exportadas.
 
 ## Compilar
 
