@@ -18,3 +18,12 @@ AMDNR (https://github.com/3zwr1/AMD-NR---OptiScaler), of NeuralHub or of
 NVIDIA. It downloads each build and AMDNR from their own GitHub releases and
 checks the SHA-256 they publish. The builds are their authors' work, under
 their own licenses; the hub takes no responsibility for them.
+
+Map data
+--------
+The Map page shows the map tiles, places, pins and screenshots of Open GTA 6 Map
+(https://github.com/fbritoferreira/gta6), "Map data from Open GTA 6 Map (fbritoferreira)",
+licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). They are not in this
+repository: the hub downloads them from the project's site and shows them unchanged, apart
+from resizing the images. Grand Theft Auto and its map art belong to Rockstar Games and
+Take-Two Interactive.

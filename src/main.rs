@@ -29,6 +29,7 @@ mod amdnr;
 mod config;
 mod dialogs;
 mod logs;
+mod atlas;
 mod map;
 mod mapview;
 mod neural;
@@ -74,8 +75,6 @@ enum Pick {
     Custom,
     /// A `nvngx_dlssnr.dll` to check.
     Dll,
-    /// The picture of the game's map.
-    Picture,
     /// A list of map points someone shared.
     ImportList,
     /// The backups of a save before and after picking an item up.
@@ -277,7 +276,6 @@ impl Hub {
         std::thread::spawn(move || {
             let path = match what {
                 Pick::Dll => dialogs::pick_file(&title, "nvngx_dlssnr.dll", "nvngx_dlssnr.dll;*.dll"),
-                Pick::Picture => dialogs::pick_file(&title, "PNG / JPG / WebP", "*.png;*.jpg;*.jpeg;*.webp"),
                 Pick::ImportList => dialogs::pick_file(&title, "TSV", "*.tsv;*.txt"),
                 Pick::SaveBefore | Pick::SaveAfter => {
                     dialogs::pick_folder(&title, &config::data_dir().join("backups").display().to_string(), false)
@@ -292,7 +290,7 @@ impl Hub {
 
     fn picked(&mut self, what: Pick, path: PathBuf) {
         match what {
-            Pick::Picture | Pick::ImportList | Pick::SaveBefore | Pick::SaveAfter => self.picked_map(what, path),
+            Pick::ImportList | Pick::SaveBefore | Pick::SaveAfter => self.picked_map(what, path),
             Pick::Folder(id) => {
                 self.config.ports.insert(id.to_owned(), path);
                 self.save_config();
