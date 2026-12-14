@@ -39,6 +39,7 @@ jobs:
           Copy-Item target\release\BuildHub.exe pkg\
           Copy-Item README.md pkg\LEIA-ME.md
           Copy-Item README.en.md pkg\README.md
+          Copy-Item NOTICE pkg\NOTICE.txt
           Compress-Archive -Path pkg\* -DestinationPath "BuildHub-${{ env.VERSAO }}.zip"
           $exe = (Get-FileHash pkg\BuildHub.exe -Algorithm SHA256).Hash
           $zip = (Get-FileHash "BuildHub-${{ env.VERSAO }}.zip" -Algorithm SHA256).Hash
