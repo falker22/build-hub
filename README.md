@@ -1,5 +1,7 @@
 # Build Hub
 
+> 🇧🇷 **Português** · 🇺🇸 **[Read in English](README.en.md)**
+
 **[⬇ Baixar a versão mais nova](../../releases)** · Windows 10/11 · português e inglês · **[English](README.en.md)**
 
 Uma janela só para as builds de PC feitas sobre o larp: 28 builds conhecidas, separadas em **AMD** e **NVIDIA**, e qualquer outra que você adicionar pela pasta.
@@ -34,10 +36,11 @@ O idioma (português ou inglês) se escolhe no topo da janela; na primeira vez, 
 
 ## Onde ficam as coisas
 
-- `buildhub.ini`, ao lado do `BuildHub.exe`: as pastas das builds.
+- `buildhub.ini`, ao lado do `BuildHub.exe`: as pastas das builds e o idioma.
 - `BuildHub-dados\backups`: os backups de saves.
 - `BuildHub-dados\downloads`: o instalador do NeuralHub.
-- `BuildHub-dados\mapa`: os pontos do mapa (`pontos.tsv`), o que você já pegou (`pegos.txt`) e as listas exportadas.
+- `BuildHub-dados\mapa`: o que você já pegou (`pegos.txt`), os filtros (`filtros.txt`), os seus pontos (`pontos.tsv`) e as listas exportadas.
+- `BuildHub-dados\mapa\opengta6`: a cópia dos dados, do mosaico do mapa, dos pinos e das fotos do Open GTA 6 Map (pode apagar: o hub baixa de novo).
 
 ## Compilar
 
