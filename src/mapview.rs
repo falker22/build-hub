@@ -245,6 +245,7 @@ impl Hub {
             && !(self.mapv.hide_taken && m.taken.contains(&p.id))
             && !(self.mapv.only_last_chance && when != When::LastChance)
             && !(self.mapv.hide_later && when == When::Later)
+            // Chapters are left out for now: nothing sets these filters.
     }
 
     pub(crate) fn page_map(&mut self, ui: &mut egui::Ui) {
@@ -774,13 +775,6 @@ impl Hub {
             ui.label(tr!("Nota", "Note"));
             changed |= ui.add(egui::TextEdit::multiline(&mut p.note).desired_rows(2).desired_width(f32::INFINITY)).changed();
             ui.horizontal(|ui| {
-                ui.label(tr!("Capítulos: de", "Chapters: from"))
-                    .on_hover_text(tr!("Em que capítulo o item aparece e até qual dá para pegar. 0 = sem limite. Depois do último, o item some (perdível).", "In which chapter the item shows up and up to which one it can be had. 0 = no limit. After the last one the item is gone (missable)."));
-                changed |= ui.add(egui::DragValue::new(&mut p.from).range(0..=99)).changed();
-                ui.label(tr!("até", "to"));
-                changed |= ui.add(egui::DragValue::new(&mut p.until).range(0..=99)).changed();
-            });
-            ui.horizontal(|ui| {
                 ui.label(tr!("Id no jogo", "Game id"))
                     .on_hover_text(tr!("Como o save do jogo chama este item, para a ligação com o jogo quando ela existir. Pode deixar vazio.", "What the game's save calls this item, for the link to the game once it exists. Can stay empty."));
                 changed |= ui.text_edit_singleline(&mut p.game).changed();
@@ -933,27 +927,6 @@ impl Hub {
                     changed = true;
                 }
             }
-            ui.separator();
-            ui.horizontal(|ui| {
-                ui.label(tr!("📖 Capítulo atual:", "📖 Current chapter:"));
-                let mut ch = self.mapv.map.chapter.max(1);
-                ui.add(egui::DragValue::new(&mut ch).range(1..=99));
-                if ch != self.mapv.map.chapter {
-                    self.mapv.map.chapter = ch;
-                    changed = true;
-                }
-            });
-            let ch = self.mapv.map.chapter;
-            let left = self.mapv.map.points.iter().filter(|p| p.when(ch) == When::LastChance && !self.mapv.map.taken.contains(&p.id)).count();
-            if left > 0 {
-                ui.colored_label(Color32::from_rgb(255, 150, 40), trf!("⚠ {left} somem depois deste capítulo", "⚠ {left} go away after this chapter"));
-            }
-            ui.checkbox(&mut self.mapv.only_last_chance, tr!("Só os que somem", "Only the ones that go"));
-            ui.checkbox(&mut self.mapv.hide_later, tr!("Esconder os de capítulos futuros", "Hide later chapters"));
-            ui.weak(tr!(
-                "Os capítulos valem para os seus pontos: a lista do Open GTA 6 Map ainda não diz o que é perdível.",
-                "Chapters apply to your points: the Open GTA 6 Map list does not say what is missable yet."
-            ));
         });
         self.game_link(ui);
         if changed {
