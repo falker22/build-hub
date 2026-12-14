@@ -8,6 +8,11 @@
 //! - `pegos.txt`: the ids of the points picked up, one a line: the person's own progress, never
 //!   in an exported list.
 //! - `fundo.txt`: the path of the picture chosen as the map.
+//! - `regioes.tsv`: the names of regions shown over the map (name, x, y), moved by hand.
+//! - `capitulo.txt`: the chapter of the story the person is in.
+//!
+//! A point can say from which chapter it can be had and up to which one: past that chapter it is
+//! lost (missable), so the page warns about what is left in the current chapter.
 //!
 //! The game id of a point is for the link to the game: once the save's format is known, what the
 //! save says was picked up is matched to the points by it ([`from_game`]). Until then it stays
@@ -28,6 +33,61 @@ pub struct Point {
     pub note: String,
     /// What the game's save calls this item, when that is known.
     pub game: String,
+    /// The chapter from which it can be had (0: from the start).
+    pub from: u32,
+    /// The last chapter in which it can be had (0: always).
+    pub until: u32,
+}
+
+/// What a point is, in the chapter the person is in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum When {
+    /// Can be had now and later too.
+    Open,
+    /// Can be had now, and this is the last chapter for it.
+    LastChance,
+    /// Not yet: comes in a later chapter.
+    Later,
+    /// The chapter for it went by.
+    Lost,
+}
+
+impl Point {
+    pub fn when(&self, chapter: u32) -> When {
+        if self.from > 0 && chapter < self.from {
+            When::Later
+        } else if self.until > 0 && chapter > self.until {
+            When::Lost
+        } else if self.until > 0 && chapter == self.until {
+            When::LastChance
+        } else {
+            When::Open
+        }
+    }
+}
+
+/// A region's name over the map, at x, y (parts of the picture's width and height).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Region {
+    pub name: String,
+    pub x: f32,
+    pub y: f32,
+}
+
+/// The regions put on a new map: the names the game's trailers gave, at about where they are on
+/// the usual community map of Leonida; each can be moved, renamed or deleted.
+pub fn default_regions() -> Vec<Region> {
+    [
+        ("VICE CITY", 0.74, 0.56),
+        ("LEONIDA KEYS", 0.50, 0.93),
+        ("GRASSRIVERS", 0.52, 0.76),
+        ("PORT GELLHORN", 0.22, 0.17),
+        ("AMBROSIA", 0.66, 0.40),
+        ("MOUNT KALAGA", 0.52, 0.17),
+    ]
+    .into_iter()
+    .map(|(n, x, y)| Region { name: n.to_owned(), x, y })
+    .collect()
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -35,9 +95,11 @@ pub struct Map {
     pub points: Vec<Point>,
     pub taken: BTreeSet<String>,
     pub picture: Option<PathBuf>,
+    pub regions: Vec<Region>,
+    pub chapter: u32,
 }
 
-const HEADER: &str = "# Build Hub, mapa v1: id\tcategoria\tnome\tx\ty\tnota\tjogo";
+const HEADER: &str = "# Build Hub, mapa v1: id\tcategoria\tnome\tx\ty\tnota\tjogo\tdesde\tate";
 
 /// A field as one cell: no tabs or line breaks.
 fn cell(s: &str) -> String {
@@ -49,14 +111,16 @@ pub fn points_text(points: &[Point]) -> String {
     out.push_str("\r\n");
     for p in points {
         out.push_str(&format!(
-            "{}\t{}\t{}\t{:.5}\t{:.5}\t{}\t{}\r\n",
+            "{}\t{}\t{}\t{:.5}\t{:.5}\t{}\t{}\t{}\t{}\r\n",
             cell(&p.id),
             cell(&p.category),
             cell(&p.name),
             p.x,
             p.y,
             cell(&p.note),
-            cell(&p.game)
+            cell(&p.game),
+            p.from,
+            p.until
         ));
     }
     out
@@ -81,6 +145,8 @@ pub fn parse_points(text: &str) -> Vec<Point> {
                 y: num(4)?,
                 note: f.get(5).map_or("", |s| s.trim()).to_owned(),
                 game: f.get(6).map_or("", |s| s.trim()).to_owned(),
+                from: f.get(7).and_then(|s| s.trim().parse().ok()).unwrap_or(0),
+                until: f.get(8).and_then(|s| s.trim().parse().ok()).unwrap_or(0),
             })
         })
         .collect()
@@ -125,6 +191,26 @@ pub fn new_id(points: &[Point]) -> String {
         .unwrap_or_default()
 }
 
+pub fn regions_text(regions: &[Region]) -> String {
+    let mut out = String::from("# Build Hub, regioes v1: nome\tx\ty\r\n");
+    for r in regions {
+        out.push_str(&format!("{}\t{:.5}\t{:.5}\r\n", cell(&r.name), r.x, r.y));
+    }
+    out
+}
+
+pub fn parse_regions(text: &str) -> Vec<Region> {
+    text.lines()
+        .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+        .filter_map(|l| {
+            let f: Vec<&str> = l.split('\t').collect();
+            let num = |i: usize| f.get(i)?.trim().replace(',', ".").parse::<f32>().ok().filter(|v| (0.0..=1.0).contains(v));
+            let name = f.first()?.trim();
+            (!name.is_empty()).then(|| Some(Region { name: name.to_owned(), x: num(1)?, y: num(2)? }))?
+        })
+        .collect()
+}
+
 pub fn dir() -> PathBuf {
     crate::config::data_dir().join("mapa")
 }
@@ -136,6 +222,8 @@ pub fn load() -> Map {
         points: parse_points(&read("pontos.tsv")),
         taken: read("pegos.txt").lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_owned).collect(),
         picture: Some(read("fundo.txt").trim().to_owned()).filter(|p| !p.is_empty()).map(PathBuf::from),
+        regions: if d.join("regioes.tsv").exists() { parse_regions(&read("regioes.tsv")) } else { default_regions() },
+        chapter: read("capitulo.txt").trim().parse().unwrap_or(1).max(1),
     }
 }
 
@@ -146,6 +234,8 @@ pub fn save(map: &Map) -> Result<()> {
     let taken: Vec<&str> = map.taken.iter().filter(|id| map.points.iter().any(|p| &p.id == *id)).map(String::as_str).collect();
     std::fs::write(d.join("pegos.txt"), taken.join("\r\n"))?;
     std::fs::write(d.join("fundo.txt"), map.picture.as_ref().map(|p| p.display().to_string()).unwrap_or_default())?;
+    std::fs::write(d.join("regioes.tsv"), regions_text(&map.regions))?;
+    std::fs::write(d.join("capitulo.txt"), map.chapter.to_string())?;
     Ok(())
 }
 
@@ -243,7 +333,7 @@ mod tests {
     use super::*;
 
     fn pt(id: &str, cat: &str) -> Point {
-        Point { id: id.into(), category: cat.into(), name: "Câmera\tvelha".into(), x: 0.25, y: 0.5, note: "perto\ndo cais".into(), game: String::new() }
+        Point { id: id.into(), category: cat.into(), name: "Câmera\tvelha".into(), x: 0.25, y: 0.5, note: "perto\ndo cais".into(), game: String::new(), from: 0, until: 0 }
     }
 
     #[test]
@@ -289,5 +379,28 @@ mod tests {
         assert_eq!((c[1].before, c[1].after, c[1].bytes), (Some(4), Some(5), 2));
         assert!(entropy(&(0..=255).collect::<Vec<u8>>()) > 7.99);
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_point_knows_its_chapters() {
+        let p = Point { from: 2, until: 4, ..pt("a", "x") };
+        assert_eq!(p.when(1), When::Later);
+        assert_eq!(p.when(2), When::Open);
+        assert_eq!(p.when(4), When::LastChance);
+        assert_eq!(p.when(5), When::Lost);
+        assert_eq!(pt("b", "x").when(9), When::Open);
+        let mut q = pt("c", "y");
+        q.until = 3;
+        let back = parse_points(&points_text(&[q.clone()]));
+        assert_eq!(back[0].until, 3);
+        let old = parse_points("p1\tCat\tNome\t0.5\t0.5\tnota\t");
+        assert_eq!((old[0].from, old[0].until), (0, 0));
+    }
+
+    #[test]
+    fn regions_read_back_as_written() {
+        let r = default_regions();
+        assert_eq!(parse_regions(&regions_text(&r)), r);
+        assert!(parse_regions("Sem posicao\t2\t0.5").is_empty());
     }
 }

@@ -277,7 +277,7 @@ impl Hub {
         std::thread::spawn(move || {
             let path = match what {
                 Pick::Dll => dialogs::pick_file(&title, "nvngx_dlssnr.dll", "nvngx_dlssnr.dll;*.dll"),
-                Pick::Picture => dialogs::pick_file(&title, "PNG / JPG", "*.png;*.jpg;*.jpeg"),
+                Pick::Picture => dialogs::pick_file(&title, "PNG / JPG / WebP", "*.png;*.jpg;*.jpeg;*.webp"),
                 Pick::ImportList => dialogs::pick_file(&title, "TSV", "*.tsv;*.txt"),
                 Pick::SaveBefore | Pick::SaveAfter => {
                     dialogs::pick_folder(&title, &config::data_dir().join("backups").display().to_string(), false)
