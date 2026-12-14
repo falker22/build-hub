@@ -117,6 +117,7 @@ dependencies = [
  "anyhow",
  "clancy-net",
  "eframe",
+ "epaint",
  "image",
  "windows-sys 0.61.2",
 ]

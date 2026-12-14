@@ -13,6 +13,8 @@ path = "src/main.rs"
 
 [dependencies]
 eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts"] }
+# The emoji the window uses as icons (0.38 keeps them behind this feature).
+epaint = { version = "0.38", default-features = false, features = ["monochrome_emoji_fonts"] }
 anyhow.workspace = true
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 clancy-net.workspace = true

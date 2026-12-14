@@ -318,9 +318,13 @@ impl Hub {
 
         let height = ui.available_height().max(320.0);
         ui.horizontal_top(|ui| {
-            ui.allocate_ui(vec2(300.0, height), |ui| {
+            ui.allocate_ui_with_layout(vec2(300.0, height), egui::Layout::top_down(egui::Align::Min), |ui| {
                 ui.set_width(300.0);
-                egui::ScrollArea::vertical().id_salt("filtros-mapa").show(ui, |ui| self.side_panel(ui));
+                ui.set_height(height);
+                egui::ScrollArea::vertical().id_salt("filtros-mapa").auto_shrink([false, false]).show(ui, |ui| {
+                    ui.set_width(286.0);
+                    self.side_panel(ui);
+                });
             });
             let width = ui.available_width().max(300.0);
             let (rect, resp) = ui.allocate_exact_size(vec2(width, height), egui::Sense::click_and_drag());
@@ -486,7 +490,7 @@ impl Hub {
                 }
             }
             // Bubbles while zoomed out: the pins in a cell of the screen counted as one.
-            let cell = if self.mapv.scale < 14.0 { 34.0 } else { 0.0 };
+            let cell = if self.mapv.scale < 14.0 { 64.0 } else if self.mapv.scale < 28.0 { 30.0 } else { 0.0 };
             let mut cells: HashMap<(i32, i32), Vec<usize>> = HashMap::new();
             let mut order = Vec::new();
             for (i, l) in a.locs.iter().enumerate() {
@@ -520,9 +524,9 @@ impl Hub {
                     let top = counts.into_iter().max_by_key(|(_, n)| *n).map(|(k, _)| k).unwrap_or_default();
                     let fill = a.kind(top).map_or(Color32::GRAY, |k| rgb(k.colour));
                     let r = 11.0 + (list.len() as f32).log2() * 2.2;
-                    painter.circle(at, r + 3.0, fill.gamma_multiply(0.35), egui::Stroke::NONE);
-                    painter.circle(at, r, fill, egui::Stroke::new(2.0, Color32::WHITE));
-                    painter.text(at, egui::Align2::CENTER_CENTER, list.len().to_string(), egui::FontId::proportional(12.0), Color32::BLACK);
+                    painter.circle(at, r + 4.0, fill.gamma_multiply(0.3), egui::Stroke::NONE);
+                    painter.circle(at, r, Color32::from_rgb(28, 32, 40), egui::Stroke::new(3.0, fill));
+                    painter.text(at, egui::Align2::CENTER_CENTER, list.len().to_string(), egui::FontId::proportional(13.0), Color32::WHITE);
                     marks.push((at, Mark::Bubble(at, list.len())));
                 } else {
                     let i = list[0];
