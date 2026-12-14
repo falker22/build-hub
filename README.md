@@ -16,7 +16,8 @@ O Build Hub não traz nada do jogo, de nenhuma build nem da NVIDIA. Ele baixa ca
 - **Não temos nenhuma responsabilidade pelas builds**: nem pelo que fazem no seu PC, nem por travamentos, perda de save, arquivos estragados ou qualquer outro problema.
 - **Nem todas as builds foram testadas.** Só as marcadas "testada" (VODKA, Whiskey, Sherex AMD e Clancy) foram usadas num PC de verdade, uma RX 9070 XT. As outras entraram na lista pela leitura do código e da página delas.
 - Conferimos que cada build publica o código-fonte e não manda baixar de fora do GitHub, mas isso não garante que ela seja segura nem que funcione.
-- O hub não traz nenhum arquivo do jogo nem da NVIDIA: você precisa da sua própria cópia do jogo.
+- O hub não traz nenhum arquivo do jogo nem da NVIDIA. **Use somente uma cópia do jogo que você comprou.** O hub não ajuda a obter o jogo e não tem nada a ver com repacks ou pirataria; algumas builds têm opções para marcar DLCs como "já compradas": só use para o que você realmente comprou.
+- **Projeto independente, de fãs.** Sem nenhuma ligação com a Rockstar Games, a Take-Two Interactive, a Microsoft/Xbox, a NVIDIA ou a AMD, e sem aprovação delas. Os nomes de jogos, produtos e marcas citados pertencem aos seus donos e aparecem só para dizer com o que as builds funcionam.
 - Faça backup dos seus saves antes de testar uma build nova.
 
 O idioma (português ou inglês) se escolhe no topo da janela; na primeira vez, o hub segue o idioma do Windows.

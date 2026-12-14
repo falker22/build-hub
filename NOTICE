@@ -16,5 +16,10 @@ was moved to its own repository in December 2026. Taken from Clancy:
 Build Hub contains no game files and no files of the builds it lists, of
 AMDNR (https://github.com/3zwr1/AMD-NR---OptiScaler), of NeuralHub or of
 NVIDIA. It downloads each build and AMDNR from their own GitHub releases and
-checks the SHA-256 they publish. The builds are their authors' work, under
+checks the SHA-256 they publish. Use only a copy of the game you bought. The builds are their authors' work, under
 their own licenses; the hub takes no responsibility for them.
+
+Build Hub is an independent fan project. It is not affiliated with, endorsed
+or sponsored by Rockstar Games, Take-Two Interactive, Microsoft/Xbox, NVIDIA
+or AMD. All trademarks belong to their owners and are named only to say what
+the listed builds work with.

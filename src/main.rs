@@ -112,13 +112,14 @@ struct Hub {
 }
 
 /// What the person reads, and accepts, the first time the hub opens; also kept on the first page.
-fn notice() -> [&'static str; 6] {
+fn notice() -> [&'static str; 7] {
     [
     tr!("O Build Hub não é dono de nenhuma das builds da lista. Cada uma é do seu próprio autor; o hub só baixa da página oficial dela no GitHub.", "Build Hub owns none of the builds on the list. Each one belongs to its own author; the hub only downloads from its official GitHub page."),
     tr!("Não temos nenhuma responsabilidade pelas builds: nem pelo que fazem no seu PC, nem por travamentos, perda de save, arquivos estragados ou qualquer outro problema.", "We take no responsibility for the builds: not for what they do on your PC, nor for crashes, lost saves, broken files or any other problem."),
     tr!("Nem todas as builds foram testadas. Só as marcadas \"testada\" foram usadas num PC de verdade; as outras entraram na lista pela leitura do código e da página delas.", "Not every build has been tested. Only the ones marked \"tested\" were used on a real PC; the others were added after reading their code and their page."),
     tr!("Conferimos que cada build publica o código-fonte e não manda baixar de fora do GitHub, mas isso não garante que ela seja segura nem que funcione.", "We checked that each build publishes its source code and sends you to no download outside GitHub, but that does not guarantee it is safe or that it works."),
-    tr!("O hub não traz nenhum arquivo do jogo nem da NVIDIA: você precisa da sua própria cópia do jogo.", "The hub ships no game files and no NVIDIA files: you need your own copy of the game."),
+    tr!("O hub não traz nenhum arquivo do jogo nem da NVIDIA. Use somente uma cópia do jogo que você comprou; nada de repacks ou pirataria.", "The hub ships no game files and no NVIDIA files. Use only a copy of the game you bought; no repacks or piracy."),
+    tr!("Projeto independente, de fãs: sem ligação com a Rockstar Games, a Take-Two, a Microsoft/Xbox, a NVIDIA ou a AMD. As marcas citadas são dos seus donos.", "Independent fan project: not affiliated with Rockstar Games, Take-Two, Microsoft/Xbox, NVIDIA or AMD. The trademarks named belong to their owners."),
     tr!("Faça backup dos seus saves antes de testar uma build nova (página Saves).", "Back up your saves before trying a new build (Saves page)."),
     ]
 }
