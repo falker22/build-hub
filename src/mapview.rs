@@ -490,7 +490,11 @@ impl Hub {
                 }
             }
             // Bubbles while zoomed out: the pins in a cell of the screen counted as one.
-            let cell = if self.mapv.scale < 14.0 { 64.0 } else if self.mapv.scale < 28.0 { 30.0 } else { 0.0 };
+            // The grid is fixed to the map, in steps of a power of two, so moving the map never
+            // regroups the pins (which made them flicker); only zooming does.
+            let px = if self.mapv.scale < 14.0 { 64.0 } else if self.mapv.scale < 28.0 { 30.0 } else { 0.0 };
+            let cell = if px > 0.0 { 2f32.powf((px / self.mapv.scale).log2().round()) } else { 0.0 };
+            let wide = rect.expand(160.0);
             let mut cells: HashMap<(i32, i32), Vec<usize>> = HashMap::new();
             let mut order = Vec::new();
             for (i, l) in a.locs.iter().enumerate() {
@@ -498,10 +502,10 @@ impl Hub {
                     continue;
                 }
                 let at = self.to_screen(rect, pos2(l.x, l.y));
-                if !inside.contains(at) {
+                if !wide.contains(at) {
                     continue;
                 }
-                let key = if cell > 0.0 { ((at.x / cell).floor() as i32, (at.y / cell).floor() as i32) } else { (i as i32, -1) };
+                let key = if cell > 0.0 { ((l.x / cell).floor() as i32, (l.y / cell).floor() as i32) } else { (i as i32, -1) };
                 let e = cells.entry(key).or_default();
                 if e.is_empty() {
                     order.push(key);
@@ -515,8 +519,11 @@ impl Hub {
             for key in order {
                 let list = &cells[&key];
                 if list.len() > 1 {
-                    let mid = list.iter().fold(Vec2::ZERO, |s, i| s + self.to_screen(rect, pos2(a.locs[*i].x, a.locs[*i].y)).to_vec2()) / list.len() as f32;
-                    let at = mid.to_pos2();
+                    let mid = list.iter().fold(Vec2::ZERO, |s, i| s + vec2(a.locs[*i].x, a.locs[*i].y)) / list.len() as f32;
+                    let at = self.to_screen(rect, mid.to_pos2());
+                    if !inside.contains(at) {
+                        continue;
+                    }
                     let mut counts: HashMap<&str, usize> = HashMap::new();
                     for i in list {
                         *counts.entry(a.locs[*i].kind.as_str()).or_default() += 1;
